@@ -98,6 +98,14 @@ export class PageTranslator {
     this.emitState()
   }
 
+  public setSourceLanguage(lang: string): void {
+    this.state = {
+      ...this.state,
+      detectedLanguage: lang
+    }
+    this.emitState()
+  }
+
   public async start(targetLanguage: string, options?: { force?: boolean }): Promise<void> {
     const settings = await getSettings()
     const nextEngineKey = getEngineKey(settings)

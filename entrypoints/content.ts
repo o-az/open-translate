@@ -28,9 +28,12 @@ async function detectPageLanguage(): Promise<string> {
 
 export default defineContentScript({
   matches: ['<all_urls>'],
-  runAt: 'document_idle',
+  runAt: 'document_end',
   main() {
     if (window.top !== window.self) return
+    const win = window as Window & { __openTranslateLoaded?: boolean }
+    if (win.__openTranslateLoaded) return
+    win.__openTranslateLoaded = true
 
     const bar = new FloatingTranslateBar({
       onTranslate: targetLanguage => {
@@ -68,10 +71,19 @@ export default defineContentScript({
       bar.update(state)
     })
 
-    // Initialize auto-detection & floating prompt
-    void (async () => {
+    // Initialize auto-detection & floating prompt (with SPA retry if text renders asynchronously)
+    const runAutoDetect = async (allowRetry: boolean): Promise<void> => {
       const [settings, detected] = await Promise.all([getSettings(), detectPageLanguage()])
       translator.setDetectedLanguage(detected, settings.targetLanguage)
+
+      if (detected === 'und' && allowRetry) {
+        window.setTimeout(() => {
+          if (translator.getState().status === 'idle') {
+            void runAutoDetect(false)
+          }
+        }, 1500)
+        return
+      }
 
       const targetNormalized = normalizeLangCode(settings.targetLanguage)
       const isNeverTranslated = settings.neverTranslateLanguages.some(
@@ -85,7 +97,9 @@ export default defineContentScript({
       ) {
         bar.show(translator.getState())
       }
-    })()
+    }
+
+    void runAutoDetect(true)
 
     browser.runtime.onMessage.addListener((message: unknown, _sender, sendResponse) => {
       const cmd = message as ContentScriptCommand | undefined
@@ -96,9 +110,18 @@ export default defineContentScript({
         return false
       }
 
+      if (cmd.type === 'SET_SOURCE_LANGUAGE') {
+        translator.setSourceLanguage(normalizeLangCode(cmd.sourceLanguage))
+        sendResponse({ ok: true, state: translator.getState() })
+        return false
+      }
+
       if (cmd.type === 'START_TRANSLATION') {
         void (async () => {
           const settings = await getSettings()
+          if (cmd.sourceLanguage) {
+            translator.setSourceLanguage(normalizeLangCode(cmd.sourceLanguage))
+          }
           const target = cmd.targetLanguage || settings.targetLanguage
           bar.show(translator.getState(), true)
           await translator.start(target, { force: cmd.force })
@@ -120,6 +143,9 @@ export default defineContentScript({
       if (cmd.type === 'RETRANSLATE_PAGE') {
         void (async () => {
           const settings = await getSettings()
+          if (cmd.sourceLanguage) {
+            translator.setSourceLanguage(normalizeLangCode(cmd.sourceLanguage))
+          }
           const target = cmd.targetLanguage || settings.targetLanguage
           bar.show(translator.getState(), true)
           await translator.start(target, { force: true })

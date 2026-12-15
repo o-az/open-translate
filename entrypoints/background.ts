@@ -280,11 +280,41 @@ async function handleTranslateBatch(
   return results
 }
 
+function isInjectableUrl(url: string | undefined): boolean {
+  if (!url) return false
+  return url.startsWith('http://') || url.startsWith('https://')
+}
+
+async function ensureContentScriptInjected(tabId: number): Promise<boolean> {
+  try {
+    await browser.tabs.sendMessage(tabId, { type: 'GET_PAGE_STATE' } satisfies ContentScriptCommand)
+    return true
+  } catch {
+    // Content script isn't running in this tab yet — inject it programmatically if allowed
+  }
+
+  try {
+    const tab = await browser.tabs.get(tabId)
+    if (!isInjectableUrl(tab.url)) return false
+    if (!browser.scripting?.executeScript) return false
+
+    await browser.scripting.executeScript({
+      target: { tabId },
+      files: ['/content-scripts/content.js']
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function sendCommandToTab(tabId: number, command: ContentScriptCommand): Promise<void> {
+  const ready = await ensureContentScriptInjected(tabId)
+  if (!ready) return
   try {
     await browser.tabs.sendMessage(tabId, command)
   } catch {
-    // Tab might be a restricted page (chrome://, about:, etc.)
+    // Tab might be a restricted page
   }
 }
 
@@ -333,6 +363,14 @@ export default defineBackground({
 
       if (req.type.startsWith('OFFSCREEN_')) {
         return false
+      }
+
+      if (req.type === 'ENSURE_TAB_READY') {
+        void (async () => {
+          const ready = await ensureContentScriptInjected(req.tabId)
+          sendResponse({ ok: ready })
+        })()
+        return true
       }
 
       if (req.type === 'DETECT_TAB_LANGUAGE') {

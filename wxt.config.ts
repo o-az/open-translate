@@ -29,8 +29,8 @@ export default defineConfig({
       'Translate web pages in-place using BYOK LLMs, downloadable in-browser models, or Chrome built-in translation.',
     permissions:
       browser === 'firefox'
-        ? ['storage', 'contextMenus', 'tabs', 'activeTab']
-        : ['storage', 'contextMenus', 'tabs', 'activeTab', 'offscreen'],
+        ? ['storage', 'contextMenus', 'tabs', 'activeTab', 'scripting']
+        : ['storage', 'contextMenus', 'tabs', 'activeTab', 'scripting', 'offscreen'],
     host_permissions: ['<all_urls>'],
     content_security_policy: {
       extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"

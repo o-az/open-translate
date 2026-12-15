@@ -2,13 +2,14 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { isChromeBuiltinTranslatorSupported } from '#lib/engines/chrome-builtin.ts'
 import { ArrowRightIcon, ChevronDownIcon, RefreshIcon, SettingsIcon } from '#lib/icons.tsx'
-import { getLanguageName, LANGUAGES } from '#lib/languages.ts'
+import { LANGUAGES, normalizeLangCode } from '#lib/languages.ts'
 import { getSettings, saveSettings } from '#lib/storage.ts'
 import { getEngineKey, LOCAL_MODELS, REMOTE_PROVIDER_PRESETS } from '#lib/types.ts'
 import type {
   BackendType,
   ContentScriptCommand,
   PageTranslationState,
+  RuntimeRequest,
   Settings
 } from '#lib/types.ts'
 
@@ -20,11 +21,27 @@ async function getActiveTabId(): Promise<number | null> {
 }
 
 async function sendToActiveTab(
-  cmd: ContentScriptCommand
+  cmd: ContentScriptCommand,
+  allowInject = false
 ): Promise<{ ok: boolean; state?: PageTranslationState }> {
   const tabId = await getActiveTabId()
   if (tabId === null) return { ok: false }
   try {
+    return (await browser.tabs.sendMessage(tabId, cmd)) as {
+      ok: boolean
+      state?: PageTranslationState
+    }
+  } catch {
+    if (!allowInject) return { ok: false }
+  }
+
+  // Programmatically inject content script on already-loaded / background tabs
+  try {
+    const injected = (await browser.runtime.sendMessage({
+      type: 'ENSURE_TAB_READY',
+      tabId
+    } satisfies RuntimeRequest)) as { ok?: boolean } | undefined
+    if (!injected?.ok) return { ok: false }
     return (await browser.tabs.sendMessage(tabId, cmd)) as {
       ok: boolean
       state?: PageTranslationState
@@ -40,8 +57,8 @@ export default function App() {
   const [restrictedPage, setRestrictedPage] = useState(false)
   const [busy, setBusy] = useState(false)
 
-  const refreshState = useCallback(async () => {
-    const res = await sendToActiveTab({ type: 'GET_PAGE_STATE' })
+  const refreshState = useCallback(async (allowInject = false) => {
+    const res = await sendToActiveTab({ type: 'GET_PAGE_STATE' }, allowInject)
     if (res?.ok && res.state) {
       setPageState(res.state)
       setRestrictedPage(false)
@@ -52,9 +69,9 @@ export default function App() {
 
   useEffect(() => {
     void getSettings().then(setSettings)
-    void refreshState()
+    void refreshState(true)
     const timer = window.setInterval(() => {
-      void refreshState()
+      void refreshState(false)
     }, 900)
     return () => window.clearInterval(timer)
   }, [refreshState])
@@ -66,11 +83,27 @@ export default function App() {
     setSettings(next)
   }
 
+  const updateSourceLanguage = async (sourceLanguage: string) => {
+    const res = await sendToActiveTab({ type: 'SET_SOURCE_LANGUAGE', sourceLanguage }, true)
+    if (res?.ok && res.state) setPageState(res.state)
+    if (pageState && (pageState.status === 'translated' || pageState.status === 'translating')) {
+      const reRes = await sendToActiveTab(
+        {
+          type: 'RETRANSLATE_PAGE',
+          sourceLanguage,
+          targetLanguage: settings.targetLanguage
+        },
+        true
+      )
+      if (reRes?.ok && reRes.state) setPageState(reRes.state)
+    }
+  }
+
   const updateTargetLanguage = async (targetLanguage: string) => {
     const next = await saveSettings({ ...settings, targetLanguage })
     setSettings(next)
     if (pageState && (pageState.status === 'translated' || pageState.status === 'translating')) {
-      const res = await sendToActiveTab({ type: 'RETRANSLATE_PAGE', targetLanguage })
+      const res = await sendToActiveTab({ type: 'RETRANSLATE_PAGE', targetLanguage }, true)
       if (res?.ok && res.state) setPageState(res.state)
     }
   }
@@ -129,10 +162,11 @@ export default function App() {
   const engineChanged =
     hasSession && Boolean(pageState?.engineKey) && pageState?.engineKey !== currentEngineKey
 
-  const detectedLabel =
-    pageState?.detectedLanguage && pageState.detectedLanguage !== 'und'
-      ? getLanguageName(pageState.detectedLanguage)
-      : 'Auto'
+  const sourceValue = (() => {
+    const normalized = normalizeLangCode(pageState?.detectedLanguage)
+    if (normalized === 'und') return 'und'
+    return LANGUAGES.some(l => l.code === normalized) ? normalized : 'und'
+  })()
 
   let primaryLabel = 'Translate'
   if (pageState?.status === 'translating' || pageState?.status === 'translated') {
@@ -176,10 +210,24 @@ export default function App() {
       ) : (
         <>
           <div className='lang-row'>
-            <div
-              className='lang-from'
-              title={detectedLabel}>
-              {detectedLabel}
+            <div className='select-wrap'>
+              <select
+                className='select'
+                aria-label='Source language'
+                value={sourceValue}
+                onChange={e => void updateSourceLanguage(e.target.value)}>
+                <option value='und'>Auto</option>
+                {LANGUAGES.map(lang => (
+                  <option
+                    key={lang.code}
+                    value={lang.code}>
+                    {lang.name}
+                  </option>
+                ))}
+              </select>
+              <span className='select-chevron'>
+                <ChevronDownIcon size={11} />
+              </span>
             </div>
             <span className='lang-arrow'>
               <ArrowRightIcon size={12} />

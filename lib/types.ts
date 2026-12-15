@@ -182,6 +182,7 @@ export function getEngineKey(settings: Settings): string {
 
 export type RuntimeRequest =
   | { type: 'DETECT_TAB_LANGUAGE' }
+  | { type: 'ENSURE_TAB_READY'; tabId: number }
   | {
       type: 'TRANSLATE_BATCH'
       texts: string[]
@@ -216,10 +217,11 @@ export type RuntimeRequest =
 
 export type ContentScriptCommand =
   | { type: 'GET_PAGE_STATE' }
-  | { type: 'START_TRANSLATION'; targetLanguage?: string; force?: boolean }
+  | { type: 'START_TRANSLATION'; targetLanguage?: string; sourceLanguage?: string; force?: boolean }
   | { type: 'TOGGLE_ORIGINAL' }
   | { type: 'STOP_TRANSLATION' }
-  | { type: 'RETRANSLATE_PAGE'; targetLanguage?: string }
+  | { type: 'RETRANSLATE_PAGE'; targetLanguage?: string; sourceLanguage?: string }
+  | { type: 'SET_SOURCE_LANGUAGE'; sourceLanguage: string }
 
 export interface TranslateBatchResponse {
   ok: true
