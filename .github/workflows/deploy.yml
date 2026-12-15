@@ -52,4 +52,5 @@ jobs:
         with:
           name: extension-${{ env.COMMIT_SHA }}
           path: .output/*.zip
+          include-hidden-files: true
           if-no-files-found: error
