@@ -144,6 +144,11 @@ jobs:
         run: |
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" .output/*.zip .output/SHA256SUMS.txt --clobber
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              gh release edit "$TAG" --prerelease
+            else
+              gh release edit "$TAG" --prerelease=false --latest
+            fi
           else
             ARGS=(
               "$TAG"

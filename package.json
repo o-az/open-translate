@@ -1,6 +1,6 @@
 {
   "name": "open-translate",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "OpenTranslate is a browser extension that translates web pages (optionally using AI, local and remote models).",
   "license": "MIT",
   "repository": "github:o-az/open-translate",
