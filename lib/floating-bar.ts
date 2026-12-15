@@ -197,7 +197,11 @@ const BAR_STYLES = `
   font-family: inherit;
   cursor: pointer;
   outline: none;
-  max-width: 132px;
+  field-sizing: content;
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: background-color 130ms var(--ease-out);
 }
 

@@ -260,6 +260,9 @@ select {
   font-weight: 500;
   cursor: pointer;
   outline: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transition: box-shadow 140ms var(--ease-out);
 }
 
@@ -423,11 +426,11 @@ select {
 }
 
 /* ==========================================================================
-   Popup — ultra-compact native browser utility (296px)
+   Popup — sized to fit longest language label on both sides (376px)
    ========================================================================== */
 
 .popup {
-  width: 296px;
+  width: 376px;
   padding: 12px;
   background: var(--bg);
   display: flex;
