@@ -43,6 +43,18 @@ export default defineConfig({
         },
         description: 'Translate current page or toggle original text'
       }
-    }
+    },
+    ...(browser === 'firefox'
+      ? {
+          browser_specific_settings: {
+            gecko: {
+              id: 'open-translate@o-az.dev',
+              data_collection_permissions: {
+                required: ['none']
+              }
+            }
+          }
+        }
+      : {})
   })
 })

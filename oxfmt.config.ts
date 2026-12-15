@@ -3,10 +3,11 @@ import { defineConfig } from 'oxfmt'
 export default defineConfig({
   ignorePatterns: [
     '**/_/**',
+    '.wxt/**',
+    '.output/**',
     '.agents',
     '**/dist/**',
-    '**/node_modules/**',
-    'worker-configuration.d.ts'
+    '**/node_modules/**'
   ],
   jsdoc: true,
   semi: false,

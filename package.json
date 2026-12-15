@@ -28,8 +28,6 @@
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
     "@mlc-ai/web-llm": "^0.2.89",
-    "@std/ulid": "npm:@jsr/std__ulid",
-    "hono": "^5.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"

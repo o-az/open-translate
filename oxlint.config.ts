@@ -34,11 +34,5 @@ export default defineConfig({
       }
     }
   ],
-  ignorePatterns: [
-    '**/_/**',
-    '.agents',
-    '**/dist/**',
-    '**/node_modules/**',
-    'worker-configuration.d.ts'
-  ]
+  ignorePatterns: ['**/_/**', '.wxt/**', '.agents', '**/dist/**', '**/node_modules/**']
 })
