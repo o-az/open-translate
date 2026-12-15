@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0" />
+    <title>OpenTranslate — In-place page translation for Chrome &amp; Firefox</title>
+    <meta
+      name="description"
+      content="Open-source browser extension that translates web pages in place using BYOK LLMs, downloadable in-browser models, or Chrome's built-in Translator API." />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='1em' height='1em' viewBox='0 0 24 24'%3E%3C!-- Icon from with icons Sticker by Evergrow - https%3A%2F%2Fgithub.com%2Fwithevergrow%2Fwithicons%2Fblob%2Fmain%2FLICENSE --%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%231d1530' fill-opacity='.22' d='M8.6 2.2q-1.3 0-1.7.3t-.8.8q-.4.6-.6.8q-.2.1-.5.2q-.2.1-1 .2q-.7.2-1.1.4l-.6.4Q2 5.6 2 7.4t.6 2.4q.7.5.8.7t.2.5t0 .7q-.2.5-.6.9q-.5.5-.8.9q-.2.4-.2 1.5q0 1 .2 1.4q.2.3.7.7q.5.5 1.1.6q.6.2.9.2q.4 0 .9-.2q.6-.1 1.8-.6q1.2-.4 1.5-.4q.3.1.7.2q.4.2.6.5q.3.2.4.5t0 1.1q-.2.9-.1 1.6q.2.6.6 1.1q.4.6.9.9q.6.3 1 .3q.4.1.9 0t.8-.3q.4-.2.8-.6q.5-.4.8-.5q.4-.1.7 0q.4.1 1 .5q.5.5 1 .7q.6.2 1.2.2t1.1-.3q.5-.2.8-.5t.5-.7t.3-1.3q0-.9-1.9-5.5q-1.9-4.7-2.1-4.9q-.2-.3-.5-.5t-.6-.3q-.4-.2-.9-.2q-.5-.1-.7-.3q-.3-.2-.5-.4q-.2-.3-.2-.8q-.1-.6-.3-.9q-.1-.3-.3-.6t-.5-.5q-.3-.3-.7-.5q-.5-.2-1.1-.2q-.6-.1-.8-.2q-.2 0-.4-.2t-.6-.7q-.4-.6-.8-.9t-1.6-.3' class='wm-shadow'%2F%3E%3Cpath fill='%23fff' stroke='%23000' stroke-opacity='.3' stroke-width='.32' d='M8 1.4q-1.3 0-1.7.3t-.8.8q-.4.6-.6.8q-.1.1-.4.2t-1 .2q-.8.2-1.1.4q-.4.2-.7.4q-.3.3-.3 2.1T2.1 9q.6.5.8.7q.1.2.2.5q0 .3-.1.7q-.1.5-.6.9q-.5.5-.7.9q-.3.4-.3 1.5q0 1 .2 1.4q.2.3.7.7q.5.5 1.1.6q.6.2 1 .2q.3 0 .9-.2q.5-.1 1.7-.6q1.2-.4 1.5-.4q.3.1.7.2q.4.2.7.5q.2.2.3.5t0 1.1q-.1.9 0 1.6q.1.6.5 1.1q.4.6 1 .9q.5.3.9.3q.4.1.9 0t.9-.3q.3-.2.8-.6q.4-.4.8-.5q.3-.1.7 0q.3.1.9.5q.6.5 1.1.7t1.1.2t1.1-.3q.5-.2.8-.5t.6-.7q.2-.4.2-1.3q.1-.9-1.8-5.5q-1.9-4.7-2.1-4.9q-.3-.3-.6-.5q-.2-.2-.6-.3q-.4-.2-.8-.2q-.5-.1-.8-.3l-.4-.4q-.2-.3-.3-.8q-.1-.6-.2-.9t-.4-.6q-.2-.3-.5-.5q-.2-.3-.7-.5q-.4-.2-1-.2q-.6-.1-.9-.2q-.2 0-.4-.2t-.6-.7q-.3-.6-.7-.9T8 1.4'%2F%3E%3Cpath stroke='%231d1530' stroke-width='3.1' d='M3.77 6.61h8.4m-4.2-2.52v2.52m2.94 0c-.42 4.2-2.94 6.72-6.72 7.56m.84-7.56c.84 3.99 3.36 6.3 6.3 7.14m1.68 5.46l3.36-8.4l3.36 8.4m-5.46-2.94h4.2'%2F%3E%3Cpath stroke='%23a98bff' stroke-width='2' d='M3.77 6.61h8.4m-4.2-2.52v2.52m2.94 0c-.42 4.2-2.94 6.72-6.72 7.56m.84-7.56c.84 3.99 3.36 6.3 6.3 7.14m1.68 5.46l3.36-8.4l3.36 8.4m-5.46-2.94h4.2'%2F%3E%3Cpath stroke='%23fff' stroke-opacity='.92' stroke-width='.64' d='m5.49 6.07l-1.59.01l-.28.07l-.3.2' class='wm-shine'%2F%3E%3Cpath fill='%23ff9563' d='M15.55.58q.37 1.48 1.85 1.85q-1.48.37-1.85 1.85q-.37-1.48-1.85-1.85q1.48-.37 1.85-1.85M1.79 21.05q.27.95 1.22 1.22q-.95.27-1.22 1.22q-.27-.95-1.22-1.22q.95-.27 1.22-1.22' class='wm-deco'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E" />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --font-serif: ui-serif, 'New York', 'Iowan Old Style', Georgia, serif;
+        --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+        --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+
+        --bg: #f8f7fa;
+        --surface: #ffffff;
+        --muted-bg: rgba(29, 21, 48, 0.045);
+        --hover-bg: rgba(29, 21, 48, 0.08);
+        --ink: #1d1530;
+        --ink-secondary: #5e5573;
+        --ink-muted: #8b829e;
+        --line: rgba(29, 21, 48, 0.09);
+        --accent: #7454d8;
+        --accent-hover: #6242c6;
+        --accent-fg: #ffffff;
+        --shadow: 0 8px 24px -4px rgba(29, 21, 48, 0.12), 0 0 0 1px var(--line);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #100e16;
+          --surface: #16131d;
+          --muted-bg: rgba(235, 229, 255, 0.06);
+          --hover-bg: rgba(235, 229, 255, 0.11);
+          --ink: #f3effa;
+          --ink-secondary: #a89ec0;
+          --ink-muted: #766d8c;
+          --line: rgba(235, 229, 255, 0.1);
+          --accent: #a98bff;
+          --accent-hover: #baa2ff;
+          --accent-fg: #161124;
+          --shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--line);
+        }
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        scroll-behavior: smooth;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .page {
+        max-width: 620px;
+        margin: 0 auto;
+        padding: 40px 24px 88px;
+      }
+
+      /* Header */
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 64px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        font-family: var(--font-serif);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        font-size: 13.5px;
+        color: var(--ink-secondary);
+      }
+
+      nav a {
+        transition: color 140ms var(--ease-out);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        nav a:hover {
+          color: var(--ink);
+        }
+      }
+
+      /* Hero */
+      .hero {
+        margin-bottom: 44px;
+      }
+
+      h1 {
+        margin: 0 0 14px;
+        font-family: var(--font-serif);
+        font-size: clamp(32px, 6vw, 42px);
+        font-weight: 600;
+        line-height: 1.12;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+      }
+
+      .lead {
+        margin: 0 0 26px;
+        font-size: 16px;
+        line-height: 1.55;
+        color: var(--ink-secondary);
+        max-width: 520px;
+      }
+
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 38px;
+        padding: 0 16px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        transition:
+          transform 130ms var(--ease-out),
+          background-color 130ms var(--ease-out),
+          box-shadow 130ms var(--ease-out);
+      }
+
+      .btn:active {
+        transform: scale(0.97);
+      }
+
+      .btn-primary {
+        background: var(--accent);
+        color: var(--accent-fg);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .btn-primary:hover {
+          background: var(--accent-hover);
+        }
+      }
+
+      .btn-secondary {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow: 0 0 0 1px var(--line);
+      }
+
+      @media (hover: hover) and (pointer: fine) {
+        .btn-secondary:hover {
+          background: var(--muted-bg);
+        }
+      }
+
+      /* Live pill preview */
+      .preview {
+        margin: 0 0 56px;
+        padding: 28px 20px;
+        border-radius: 12px;
+        background: var(--surface);
+        box-shadow: 0 0 0 1px var(--line);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 38px;
+        padding: 0 8px 0 10px;
+        border-radius: 999px;
+        background: var(--surface);
+        box-shadow: var(--shadow);
+        font-size: 12.5px;
+      }
+
+      .pill-from {
+        color: var(--ink-secondary);
+        font-size: 12px;
+      }
+
+      .pill-lang {
+        height: 26px;
+        padding: 0 10px;
+        border-radius: 999px;
+        background: var(--muted-bg);
+        display: inline-flex;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .pill-btn {
+        height: 26px;
+        padding: 0 11px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-fg);
+        display: inline-flex;
+        align-items: center;
+        font-size: 12px;
+        font-weight: 500;
+      }
+
+      .preview-caption {
+        margin: 0;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        text-align: center;
+      }
+
+      /* Sections */
+      section {
+        margin-bottom: 52px;
+      }
+
+      h2 {
+        margin: 0 0 14px;
+        font-size: 11.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--ink-muted);
+      }
+
+      .list {
+        background: var(--surface);
+        border-radius: 10px;
+        box-shadow: 0 0 0 1px var(--line);
+        overflow: hidden;
+      }
+
+      .row {
+        padding: 14px 16px;
+        display: grid;
+        grid-template-columns: 160px minmax(0, 1fr);
+        gap: 16px;
+        align-items: baseline;
+      }
+
+      .row + .row {
+        border-top: 1px solid var(--line);
+      }
+
+      .row-title {
+        font-size: 13.5px;
+        font-weight: 500;
+        color: var(--ink);
+      }
+
+      .row-body {
+        font-size: 13.5px;
+        color: var(--ink-secondary);
+      }
+
+      @media (max-width: 540px) {
+        .row {
+          grid-template-columns: 1fr;
+          gap: 4px;
+        }
+      }
+
+      .prose {
+        font-size: 14px;
+        color: var(--ink-secondary);
+      }
+
+      .prose p {
+        margin: 0 0 12px;
+      }
+
+      .prose p:last-child {
+        margin-bottom: 0;
+      }
+
+      .prose strong {
+        color: var(--ink);
+        font-weight: 500;
+      }
+
+      code {
+        font-family: var(--font-mono);
+        font-size: 12px;
+        padding: 1px 5px;
+        border-radius: 5px;
+        background: var(--muted-bg);
+        color: var(--ink);
+      }
+
+      footer {
+        padding-top: 24px;
+        border-top: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+      }
+
+      footer a {
+        color: var(--ink-secondary);
+      }
+
+      footer a:hover {
+        color: var(--ink);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <a
+          class="brand"
+          href="#">
+          <img
+            src="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='1em' height='1em' viewBox='0 0 24 24'%3E%3C!-- Icon from with icons Sticker by Evergrow - https%3A%2F%2Fgithub.com%2Fwithevergrow%2Fwithicons%2Fblob%2Fmain%2FLICENSE --%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%231d1530' fill-opacity='.22' d='M8.6 2.2q-1.3 0-1.7.3t-.8.8q-.4.6-.6.8q-.2.1-.5.2q-.2.1-1 .2q-.7.2-1.1.4l-.6.4Q2 5.6 2 7.4t.6 2.4q.7.5.8.7t.2.5t0 .7q-.2.5-.6.9q-.5.5-.8.9q-.2.4-.2 1.5q0 1 .2 1.4q.2.3.7.7q.5.5 1.1.6q.6.2.9.2q.4 0 .9-.2q.6-.1 1.8-.6q1.2-.4 1.5-.4q.3.1.7.2q.4.2.6.5q.3.2.4.5t0 1.1q-.2.9-.1 1.6q.2.6.6 1.1q.4.6.9.9q.6.3 1 .3q.4.1.9 0t.8-.3q.4-.2.8-.6q.5-.4.8-.5q.4-.1.7 0q.4.1 1 .5q.5.5 1 .7q.6.2 1.2.2t1.1-.3q.5-.2.8-.5t.5-.7t.3-1.3q0-.9-1.9-5.5q-1.9-4.7-2.1-4.9q-.2-.3-.5-.5t-.6-.3q-.4-.2-.9-.2q-.5-.1-.7-.3q-.3-.2-.5-.4q-.2-.3-.2-.8q-.1-.6-.3-.9q-.1-.3-.3-.6t-.5-.5q-.3-.3-.7-.5q-.5-.2-1.1-.2q-.6-.1-.8-.2q-.2 0-.4-.2t-.6-.7q-.4-.6-.8-.9t-1.6-.3' class='wm-shadow'%2F%3E%3Cpath fill='%23fff' stroke='%23000' stroke-opacity='.3' stroke-width='.32' d='M8 1.4q-1.3 0-1.7.3t-.8.8q-.4.6-.6.8q-.1.1-.4.2t-1 .2q-.8.2-1.1.4q-.4.2-.7.4q-.3.3-.3 2.1T2.1 9q.6.5.8.7q.1.2.2.5q0 .3-.1.7q-.1.5-.6.9q-.5.5-.7.9q-.3.4-.3 1.5q0 1 .2 1.4q.2.3.7.7q.5.5 1.1.6q.6.2 1 .2q.3 0 .9-.2q.5-.1 1.7-.6q1.2-.4 1.5-.4q.3.1.7.2q.4.2.7.5q.2.2.3.5t0 1.1q-.1.9 0 1.6q.1.6.5 1.1q.4.6 1 .9q.5.3.9.3q.4.1.9 0t.9-.3q.3-.2.8-.6q.4-.4.8-.5q.3-.1.7 0q.3.1.9.5q.6.5 1.1.7t1.1.2t1.1-.3q.5-.2.8-.5t.6-.7q.2-.4.2-1.3q.1-.9-1.8-5.5q-1.9-4.7-2.1-4.9q-.3-.3-.6-.5q-.2-.2-.6-.3q-.4-.2-.8-.2q-.5-.1-.8-.3l-.4-.4q-.2-.3-.3-.8q-.1-.6-.2-.9t-.4-.6q-.2-.3-.5-.5q-.2-.3-.7-.5q-.4-.2-1-.2q-.6-.1-.9-.2q-.2 0-.4-.2t-.6-.7q-.3-.6-.7-.9T8 1.4'%2F%3E%3Cpath stroke='%231d1530' stroke-width='3.1' d='M3.77 6.61h8.4m-4.2-2.52v2.52m2.94 0c-.42 4.2-2.94 6.72-6.72 7.56m.84-7.56c.84 3.99 3.36 6.3 6.3 7.14m1.68 5.46l3.36-8.4l3.36 8.4m-5.46-2.94h4.2'%2F%3E%3Cpath stroke='%23a98bff' stroke-width='2' d='M3.77 6.61h8.4m-4.2-2.52v2.52m2.94 0c-.42 4.2-2.94 6.72-6.72 7.56m.84-7.56c.84 3.99 3.36 6.3 6.3 7.14m1.68 5.46l3.36-8.4l3.36 8.4m-5.46-2.94h4.2'%2F%3E%3Cpath stroke='%23fff' stroke-opacity='.92' stroke-width='.64' d='m5.49 6.07l-1.59.01l-.28.07l-.3.2' class='wm-shine'%2F%3E%3Cpath fill='%23ff9563' d='M15.55.58q.37 1.48 1.85 1.85q-1.48.37-1.85 1.85q-.37-1.48-1.85-1.85q1.48-.37 1.85-1.85M1.79 21.05q.27.95 1.22 1.22q-.95.27-1.22 1.22q-.27-.95-1.22-1.22q.95-.27 1.22-1.22' class='wm-deco'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+            width="22"
+            height="22"
+            alt="" />
+          <span>OpenTranslate</span>
+        </a>
+        <nav>
+          <a href="#features">Features</a>
+          <a href="#privacy">Privacy</a>
+          <a href="https://github.com/o-az/open-translate">GitHub</a>
+        </nav>
+      </header>
+
+      <main>
+        <div class="hero">
+          <h1>Translate web pages in place.</h1>
+          <p class="lead">
+            An open-source extension for Chrome, Brave, Arc, Edge, and Firefox. Use your own API
+            key, a small model downloaded into your browser, or Chrome&rsquo;s built-in Translator
+            API.
+          </p>
+          <div class="actions">
+            <a
+              class="btn btn-primary"
+              href="https://github.com/o-az/open-translate/releases/latest">
+              Download extension
+            </a>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/o-az/open-translate">
+              View on GitHub
+            </a>
+          </div>
+        </div>
+
+        <div
+          class="preview"
+          aria-hidden="true">
+          <div class="pill">
+            <img
+              src="data:image/svg+xml,%3Csvg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' width='1em' height='1em' viewBox='0 0 24 24'%3E%3C!-- Icon from with icons Sticker by Evergrow - https%3A%2F%2Fgithub.com%2Fwithevergrow%2Fwithicons%2Fblob%2Fmain%2FLICENSE --%3E%3Cg fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath fill='%231d1530' fill-opacity='.22' d='M8.6 2.2q-1.3 0-1.7.3t-.8.8q-.4.6-.6.8q-.2.1-.5.2q-.2.1-1 .2q-.7.2-1.1.4l-.6.4Q2 5.6 2 7.4t.6 2.4q.7.5.8.7t.2.5t0 .7q-.2.5-.6.9q-.5.5-.8.9q-.2.4-.2 1.5q0 1 .2 1.4q.2.3.7.7q.5.5 1.1.6q.6.2.9.2q.4 0 .9-.2q.6-.1 1.8-.6q1.2-.4 1.5-.4q.3.1.7.2q.4.2.6.5q.3.2.4.5t0 1.1q-.2.9-.1 1.6q.2.6.6 1.1q.4.6.9.9q.6.3 1 .3q.4.1.9 0t.8-.3q.4-.2.8-.6q.5-.4.8-.5q.4-.1.7 0q.4.1 1 .5q.5.5 1 .7q.6.2 1.2.2t1.1-.3q.5-.2.8-.5t.5-.7t.3-1.3q0-.9-1.9-5.5q-1.9-4.7-2.1-4.9q-.2-.3-.5-.5t-.6-.3q-.4-.2-.9-.2q-.5-.1-.7-.3q-.3-.2-.5-.4q-.2-.3-.2-.8q-.1-.6-.3-.9q-.1-.3-.3-.6t-.5-.5q-.3-.3-.7-.5q-.5-.2-1.1-.2q-.6-.1-.8-.2q-.2 0-.4-.2t-.6-.7q-.4-.6-.8-.9t-1.6-.3' class='wm-shadow'%2F%3E%3Cpath fill='%23fff' stroke='%23000' stroke-opacity='.3' stroke-width='.32' d='M8 1.4q-1.3 0-1.7.3t-.8.8q-.4.6-.6.8q-.1.1-.4.2t-1 .2q-.8.2-1.1.4q-.4.2-.7.4q-.3.3-.3 2.1T2.1 9q.6.5.8.7q.1.2.2.5q0 .3-.1.7q-.1.5-.6.9q-.5.5-.7.9q-.3.4-.3 1.5q0 1 .2 1.4q.2.3.7.7q.5.5 1.1.6q.6.2 1 .2q.3 0 .9-.2q.5-.1 1.7-.6q1.2-.4 1.5-.4q.3.1.7.2q.4.2.7.5q.2.2.3.5t0 1.1q-.1.9 0 1.6q.1.6.5 1.1q.4.6 1 .9q.5.3.9.3q.4.1.9 0t.9-.3q.3-.2.8-.6q.4-.4.8-.5q.3-.1.7 0q.3.1.9.5q.6.5 1.1.7t1.1.2t1.1-.3q.5-.2.8-.5t.6-.7q.2-.4.2-1.3q.1-.9-1.8-5.5q-1.9-4.7-2.1-4.9q-.3-.3-.6-.5q-.2-.2-.6-.3q-.4-.2-.8-.2q-.5-.1-.8-.3l-.4-.4q-.2-.3-.3-.8q-.1-.6-.2-.9t-.4-.6q-.2-.3-.5-.5q-.2-.3-.7-.5q-.4-.2-1-.2q-.6-.1-.9-.2q-.2 0-.4-.2t-.6-.7q-.3-.6-.7-.9T8 1.4'%2F%3E%3Cpath stroke='%231d1530' stroke-width='3.1' d='M3.77 6.61h8.4m-4.2-2.52v2.52m2.94 0c-.42 4.2-2.94 6.72-6.72 7.56m.84-7.56c.84 3.99 3.36 6.3 6.3 7.14m1.68 5.46l3.36-8.4l3.36 8.4m-5.46-2.94h4.2'%2F%3E%3Cpath stroke='%23a98bff' stroke-width='2' d='M3.77 6.61h8.4m-4.2-2.52v2.52m2.94 0c-.42 4.2-2.94 6.72-6.72 7.56m.84-7.56c.84 3.99 3.36 6.3 6.3 7.14m1.68 5.46l3.36-8.4l3.36 8.4m-5.46-2.94h4.2'%2F%3E%3Cpath stroke='%23fff' stroke-opacity='.92' stroke-width='.64' d='m5.49 6.07l-1.59.01l-.28.07l-.3.2' class='wm-shine'%2F%3E%3Cpath fill='%23ff9563' d='M15.55.58q.37 1.48 1.85 1.85q-1.48.37-1.85 1.85q-.37-1.48-1.85-1.85q1.48-.37 1.85-1.85M1.79 21.05q.27.95 1.22 1.22q-.95.27-1.22 1.22q-.27-.95-1.22-1.22q.95-.27 1.22-1.22' class='wm-deco'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"
+              width="18"
+              height="18"
+              alt="" />
+            <span class="pill-from">Japanese &rarr;</span>
+            <span class="pill-lang">English</span>
+            <span class="pill-btn">Translate</span>
+          </div>
+          <p class="preview-caption">
+            Auto-detects foreign pages, translates visible text first, and toggles back to original
+            with <code>Alt+Shift+T</code>.
+          </p>
+        </div>
+
+        <section id="features">
+          <h2>How it works</h2>
+          <div class="list">
+            <div class="row">
+              <div class="row-title">In-place replacement</div>
+              <div class="row-body">
+                Translates visible blocks first as you scroll, preserves page layout and code
+                blocks, and switches back to the original text instantly.
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-title">Bring your own key</div>
+              <div class="row-body">
+                Connect OpenAI, OpenRouter, or any OpenAI-compatible endpoint (including local
+                Ollama or LM Studio servers).
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-title">In-browser models</div>
+              <div class="row-body">
+                Download a compact LLM once via Transformers.js (WebGPU / WASM) or WebLLM (WebGPU)
+                and reuse it offline from browser cache.
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-title">Chrome built-in</div>
+              <div class="row-body">
+                Supports Chrome&rsquo;s native on-device <code>Translator</code> API when available
+                with zero setup.
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-title">Quiet defaults</div>
+              <div class="row-body">
+                Skip languages you already read with one click, and optionally cache translated
+                phrases locally in IndexedDB.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="privacy">
+          <h2>Privacy Policy</h2>
+          <div class="prose">
+            <p>
+              <strong>No tracking or analytics.</strong> OpenTranslate does not collect telemetry,
+              browsing history, or personal data, and operates no backend servers of its own.
+            </p>
+            <p>
+              <strong>Local storage only.</strong> Your preferences, never-translate list, and API
+              keys are stored locally in <code>browser.storage.local</code>. Optional translation
+              caches and downloaded local models remain inside your browser&rsquo;s IndexedDB and
+              Cache Storage.
+            </p>
+            <p>
+              <strong>Third-party requests.</strong> Page text is only transmitted when you
+              explicitly trigger translation using the Remote LLM engine, and it is sent directly to
+              the provider or custom endpoint you configured. When using In-Browser models or
+              Chrome&rsquo;s built-in Translator API, page text never leaves your device.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <footer>
+        <span>MIT License</span>
+        <a href="https://github.com/o-az/open-translate/releases">Releases</a>
+      </footer>
+    </div>
+  </body>
+</html>

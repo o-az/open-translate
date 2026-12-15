@@ -52,3 +52,8 @@ web-ext.config.ts
 *.njsproj
 *.sln
 *.sw?
+
+.dev.vars*
+!.dev.vars.example
+!.env.example
+.cloudflare/

@@ -56,8 +56,11 @@
   "files": [
     "env.d.ts",
     "reset.d.ts",
+    "wxt.config.ts",
     "oxfmt.config.ts",
-    "oxlint.config.ts"
+    "oxlint.config.ts",
+    "wrangler.config.ts",
+    "cloudflare.config.ts"
   ],
   "exclude": [
     "_",

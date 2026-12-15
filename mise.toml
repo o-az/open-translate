@@ -51,7 +51,7 @@ run = "bun tsrs --project tsconfig.json --noEmit"
 [tasks.prerelease]
 description = "trigger a GitHub pre-release (usage: mise run prerelease [version])"
 run = '''
-TAG="${1:-$(bun -e "const p = await Bun.file('package.json').json(); console.log(p.version)")}"
+TAG="${1:-$(bun --eval "const p = await Bun.file('package.json').json(); console.log(p.version)")}"
 [[ "$TAG" == v* ]] || TAG="v${TAG}"
 gh workflow run release.yml -f tag="$TAG" -f prerelease=true
 echo "Triggered pre-release workflow for $TAG"
@@ -60,7 +60,7 @@ echo "Triggered pre-release workflow for $TAG"
 [tasks.release]
 description = "trigger a GitHub release (usage: mise run release [version])"
 run = '''
-TAG="${1:-$(bun -e "const p = await Bun.file('package.json').json(); console.log(p.version)")}"
+TAG="${1:-$(bun --eval "const p = await Bun.file('package.json').json(); console.log(p.version)")}"
 [[ "$TAG" == v* ]] || TAG="v${TAG}"
 gh workflow run release.yml -f tag="$TAG" -f prerelease=false
 echo "Triggered release workflow for $TAG"
