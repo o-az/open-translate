@@ -15,6 +15,11 @@ on:
         required: false
         default: false
         type: boolean
+      dry_run:
+        description: 'Dry-run store submission (wxt submit --dry-run)'
+        required: false
+        default: false
+        type: boolean
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -163,3 +168,47 @@ jobs:
             fi
             gh release create "${ARGS[@]}"
           fi
+
+      - name: 'Submit to browser stores'
+        if: inputs.prerelease != true
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+          VERSION: ${{ steps.version.outputs.version }}
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+          FIREFOX_EXTENSION_ID: ${{ secrets.FIREFOX_EXTENSION_ID }}
+          FIREFOX_JWT_ISSUER: ${{ secrets.FIREFOX_JWT_ISSUER }}
+          FIREFOX_JWT_SECRET: ${{ secrets.FIREFOX_JWT_SECRET }}
+          EDGE_PRODUCT_ID: ${{ secrets.EDGE_PRODUCT_ID }}
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          SUBMIT_ARGS=()
+
+          if [[ -n "$CHROME_EXTENSION_ID" && -n "$CHROME_CLIENT_ID" && -n "$CHROME_CLIENT_SECRET" && -n "$CHROME_REFRESH_TOKEN" ]]; then
+            SUBMIT_ARGS+=(--chrome-zip ".output/open-translate-${VERSION}-chrome.zip")
+          fi
+
+          if [[ -n "$FIREFOX_EXTENSION_ID" && -n "$FIREFOX_JWT_ISSUER" && -n "$FIREFOX_JWT_SECRET" ]]; then
+            SUBMIT_ARGS+=(
+              --firefox-zip ".output/open-translate-${VERSION}-firefox.zip"
+              --firefox-sources-zip ".output/open-translate-${VERSION}-sources.zip"
+            )
+          fi
+
+          if [[ -n "$EDGE_PRODUCT_ID" && -n "$EDGE_CLIENT_ID" && -n "$EDGE_API_KEY" ]]; then
+            SUBMIT_ARGS+=(--edge-zip ".output/open-translate-${VERSION}-chrome.zip")
+          fi
+
+          if [[ "${#SUBMIT_ARGS[@]}" -eq 0 ]]; then
+            echo "No store submission secrets configured; skipping wxt submit."
+            exit 0
+          fi
+
+          if [[ "$DRY_RUN" == "true" ]]; then
+            SUBMIT_ARGS=(--dry-run "${SUBMIT_ARGS[@]}")
+          fi
+
+          bun x wxt submit "${SUBMIT_ARGS[@]}"
