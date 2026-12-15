@@ -7,6 +7,7 @@ export interface FloatingBarCallbacks {
   onRetranslate: (targetLanguage: string) => void
   onToggleOriginal: () => void
   onChangeTargetLanguage: (targetLanguage: string) => void
+  onNeverTranslateLanguage: (languageCode: string) => void
   onDismiss: () => void
 }
 
@@ -55,10 +56,12 @@ const ICON_REFRESH = [
 ]
 const ICON_CLOSE = ['M18 6 6 18', 'm6 6 12 12']
 const ICON_CHEVRON = ['m6 9 6 6 6-6']
+const ICON_MORE = ['M12 12h.01', 'M19 12h.01', 'M5 12h.01']
 
 const BAR_STYLES = `
 :host {
   all: initial;
+  direction: ltr;
   position: fixed;
   top: 12px;
   right: 14px;
@@ -314,6 +317,57 @@ const BAR_STYLES = `
   word-break: break-word;
 }
 
+.ot-menu {
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  transform-origin: top right;
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    transform 160ms var(--ease-out),
+    opacity 140ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+
+.ot-menu-item {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  transition:
+    background-color 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+
+.ot-menu-item:active {
+  transform: scale(0.98);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ot-menu-item:hover {
+    background: var(--bg-muted);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ot-wrap,
   .ot-btn,
@@ -330,6 +384,7 @@ export class FloatingTranslateBar {
   private container: HTMLDivElement | null = null
   private visible = false
   private dismissed = false
+  private menuOpen = false
   private lastState: PageTranslationState | null = null
   private readonly callbacks: FloatingBarCallbacks
 
@@ -358,6 +413,7 @@ export class FloatingTranslateBar {
 
   public hide(): void {
     this.visible = false
+    this.menuOpen = false
     const currentHost = this.host
     const wrap = this.container?.firstElementChild
     if (wrap && currentHost) {
@@ -497,6 +553,23 @@ export class FloatingTranslateBar {
       pill.appendChild(retranslateBtn)
     }
 
+    // More menu (e.g. "Never translate <Language>")
+    const hasDetected = Boolean(state.detectedLanguage && state.detectedLanguage !== 'und')
+    if (hasDetected) {
+      const moreBtn = document.createElement('button')
+      moreBtn.type = 'button'
+      moreBtn.className = 'ot-icon-btn'
+      moreBtn.title = 'More options'
+      moreBtn.setAttribute('aria-label', 'More options')
+      moreBtn.setAttribute('aria-expanded', String(this.menuOpen))
+      moreBtn.appendChild(createStrokeIcon(ICON_MORE, 13))
+      moreBtn.addEventListener('click', () => {
+        this.menuOpen = !this.menuOpen
+        this.render(state)
+      })
+      pill.appendChild(moreBtn)
+    }
+
     // Close button
     const closeBtn = document.createElement('button')
     closeBtn.type = 'button'
@@ -512,6 +585,26 @@ export class FloatingTranslateBar {
     pill.appendChild(closeBtn)
 
     wrap.appendChild(pill)
+
+    if (this.menuOpen && hasDetected) {
+      const menu = document.createElement('div')
+      menu.className = 'ot-menu'
+      menu.setAttribute('role', 'menu')
+
+      const neverItem = document.createElement('button')
+      neverItem.type = 'button'
+      neverItem.className = 'ot-menu-item'
+      neverItem.setAttribute('role', 'menuitem')
+      neverItem.textContent = `Never translate ${getLanguageName(state.detectedLanguage)}`
+      neverItem.addEventListener('click', () => {
+        this.dismissed = true
+        this.hide()
+        this.callbacks.onNeverTranslateLanguage(state.detectedLanguage)
+      })
+
+      menu.appendChild(neverItem)
+      wrap.appendChild(menu)
+    }
 
     if (state.status === 'error' && state.error) {
       const errBox = document.createElement('div')

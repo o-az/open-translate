@@ -1,7 +1,7 @@
 import { PageTranslator } from '#lib/dom-translator.ts'
 import { FloatingTranslateBar } from '#lib/floating-bar.ts'
 import { normalizeLangCode } from '#lib/languages.ts'
-import { getSettings } from '#lib/storage.ts'
+import { getSettings, updateSettings } from '#lib/storage.ts'
 import type { ContentScriptCommand, RuntimeRequest } from '#lib/types.ts'
 
 async function detectPageLanguage(): Promise<string> {
@@ -45,6 +45,20 @@ export default defineContentScript({
       onChangeTargetLanguage: targetLanguage => {
         void translator.start(targetLanguage)
       },
+      onNeverTranslateLanguage: languageCode => {
+        const normalized = normalizeLangCode(languageCode)
+        if (normalized === 'und') return
+        void updateSettings(current => {
+          const exists = current.neverTranslateLanguages.some(
+            code => normalizeLangCode(code).toLowerCase() === normalized.toLowerCase()
+          )
+          if (exists) return current
+          return {
+            ...current,
+            neverTranslateLanguages: [...current.neverTranslateLanguages, normalized]
+          }
+        })
+      },
       onDismiss: () => {
         // User dismissed the floating bar; keep page as-is
       }
@@ -60,9 +74,13 @@ export default defineContentScript({
       translator.setDetectedLanguage(detected, settings.targetLanguage)
 
       const targetNormalized = normalizeLangCode(settings.targetLanguage)
+      const isNeverTranslated = settings.neverTranslateLanguages.some(
+        code => normalizeLangCode(code).toLowerCase() === detected.toLowerCase()
+      )
       if (
         settings.autoDetectPrompt &&
         detected !== 'und' &&
+        !isNeverTranslated &&
         detected.toLowerCase() !== targetNormalized.toLowerCase()
       ) {
         bar.show(translator.getState())

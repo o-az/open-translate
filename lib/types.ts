@@ -16,6 +16,7 @@ export const settingsSchema = z.object({
   targetLanguage: z.string().min(2),
   autoDetectPrompt: z.boolean(),
   persistentCache: z.boolean(),
+  neverTranslateLanguages: z.array(z.string()),
   remote: z.object({
     provider: remoteProviderSchema,
     apiKey: z.string(),
@@ -134,6 +135,7 @@ export function getDefaultSettings(): Settings {
     targetLanguage: getBrowserDefaultLanguage(),
     autoDetectPrompt: true,
     persistentCache: true,
+    neverTranslateLanguages: [],
     remote: {
       provider: 'openai',
       apiKey: '',

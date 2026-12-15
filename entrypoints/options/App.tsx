@@ -9,7 +9,7 @@ import {
   EyeOffIcon,
   TrashIcon
 } from '#lib/icons.tsx'
-import { LANGUAGES } from '#lib/languages.ts'
+import { getLanguageName, LANGUAGES } from '#lib/languages.ts'
 import { getSettings, saveSettings } from '#lib/storage.ts'
 import { LOCAL_MODELS, REMOTE_PROVIDER_PRESETS } from '#lib/types.ts'
 import type {
@@ -213,6 +213,26 @@ export default function App() {
     await browser.runtime.sendMessage({ type: 'CACHE_CLEAR' } satisfies RuntimeRequest)
     await refreshCacheStats()
   }
+
+  const handleAddNeverTranslate = (code: string) => {
+    if (!code) return
+    if (settings.neverTranslateLanguages.includes(code)) return
+    void persist({
+      ...settings,
+      neverTranslateLanguages: [...settings.neverTranslateLanguages, code]
+    })
+  }
+
+  const handleRemoveNeverTranslate = (code: string) => {
+    void persist({
+      ...settings,
+      neverTranslateLanguages: settings.neverTranslateLanguages.filter(c => c !== code)
+    })
+  }
+
+  const availableNeverLanguages = LANGUAGES.filter(
+    lang => !settings.neverTranslateLanguages.includes(lang.code)
+  )
 
   return (
     <div className='prefs-page'>
@@ -612,6 +632,58 @@ export default function App() {
                 }>
                 <span className='switch-thumb' />
               </button>
+            </div>
+
+            <div className='prefs-row-block'>
+              <div
+                className='prefs-inline-row'
+                style={{ justifyContent: 'space-between' }}>
+                <label
+                  htmlFor='never-translate-add'
+                  className='prefs-label'>
+                  Never translate
+                </label>
+                <div className='prefs-control'>
+                  <div className='select-wrap'>
+                    <select
+                      id='never-translate-add'
+                      className='select'
+                      value=''
+                      onChange={e => handleAddNeverTranslate(e.target.value)}>
+                      <option
+                        value=''
+                        disabled>
+                        Add language…
+                      </option>
+                      {availableNeverLanguages.map(lang => (
+                        <option
+                          key={lang.code}
+                          value={lang.code}>
+                          {lang.name}
+                        </option>
+                      ))}
+                    </select>
+                    <span className='select-chevron'>
+                      <ChevronDownIcon size={12} />
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {settings.neverTranslateLanguages.length > 0 && (
+                <div className='chip-row'>
+                  {settings.neverTranslateLanguages.map(code => (
+                    <button
+                      key={code}
+                      type='button'
+                      className='chip'
+                      title={`Remove ${getLanguageName(code)}`}
+                      onClick={() => handleRemoveNeverTranslate(code)}>
+                      {getLanguageName(code)} ×
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div className='prefs-row'>
