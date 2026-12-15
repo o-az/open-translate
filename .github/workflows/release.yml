@@ -1,0 +1,159 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v0.1.0). Defaults to v<package.json version>.'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark as pre-release'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_ENV: 'production'
+  MISE_HTTP_TIMEOUT: 120
+  MISE_EXPERIMENTAL: true
+  WRANGLER_SEND_METRICS: false
+  NODE_OPTIONS: '--disable-warning=ExperimentalWarning --disable-warning=DeprecationWarning'
+
+permissions: {}
+
+jobs:
+  release:
+    name: Build & Publish Release
+    runs-on: ['ubuntu-latest']
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: '🔑 Checkout'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: 'Run Checks'
+        uses: ./.github/actions/checks
+
+      - name: 'Resolve release tag & sync version'
+        id: version
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          if [[ "$REF_TYPE" == "tag" ]]; then
+            TAG="$REF_NAME"
+          elif [[ -n "$INPUT_TAG" ]]; then
+            TAG="$INPUT_TAG"
+          else
+            PKG_VER=$(bun -e "const pkg = await Bun.file('package.json').json(); console.log(pkg.version)")
+            TAG="v${PKG_VER}"
+          fi
+
+          if [[ "$TAG" != v* ]]; then
+            TAG="v${TAG}"
+          fi
+
+          SEMVER="${TAG#v}"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version=${SEMVER}" >> "$GITHUB_OUTPUT"
+
+          # Sync package.json version so manifest.json & zip filenames match the release tag
+          SEMVER="$SEMVER" bun -e "
+            const path = 'package.json'
+            const pkg = await Bun.file(path).json()
+            pkg.version = process.env.SEMVER
+            await Bun.write(path, JSON.stringify(pkg, null, 2) + '\n')
+          "
+
+      - name: 'Zip Chromium & Firefox extensions'
+        run: |
+          bun run zip
+          bun run zip:firefox
+
+      - name: 'Generate SHA-256 checksums'
+        run: |
+          (cd .output && sha256sum ./*.zip > SHA256SUMS.txt)
+          cat .output/SHA256SUMS.txt
+
+      - name: 'Upload workflow artifacts'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: open-translate-${{ steps.version.outputs.version }}
+          path: |
+            .output/*.zip
+            .output/SHA256SUMS.txt
+          if-no-files-found: error
+
+      - name: 'Build release notes'
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          cat <<EOF > .output/RELEASE_NOTES.md
+          ## Downloads
+
+          - **Chromium (Chrome, Brave, Arc, Edge, Vivaldi):** \`open-translate-${VERSION}-chrome.zip\`
+          - **Firefox:** \`open-translate-${VERSION}-firefox.zip\`
+          - **Source archive (AMO review):** \`open-translate-${VERSION}-sources.zip\`
+          - **Checksums:** \`SHA256SUMS.txt\`
+
+          ---
+
+          ## How to Install
+
+          ### Chromium (Chrome, Brave, Arc, Edge, Vivaldi)
+          1. Download \`open-translate-${VERSION}-chrome.zip\` from the **Assets** section below.
+          2. Unzip the archive to a permanent folder on your computer.
+          3. Open \`chrome://extensions\` (or \`brave://extensions\` / \`edge://extensions\`).
+          4. Toggle **Developer mode** ON in the top-right corner.
+          5. Click **Load unpacked** and select the unzipped folder.
+
+          ### Firefox
+          1. Download \`open-translate-${VERSION}-firefox.zip\` from the **Assets** section below.
+          2. Open \`about:debugging#/runtime/this-firefox\`.
+          3. Click **Load Temporary Add-on…** and select the downloaded \`.zip\` file (or unzip it and select \`manifest.json\`).
+          > **Note:** Unsigned temporary add-ons in standard Firefox are unloaded when Firefox restarts. Use Firefox Developer Edition or Nightly with \`xpinstall.signatures.required = false\` for persistent sideloading.
+
+          ---
+
+          ## What's Changed
+          EOF
+
+      - name: 'Create or update GitHub Release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          IS_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" .output/*.zip .output/SHA256SUMS.txt --clobber
+          else
+            ARGS=(
+              "$TAG"
+              .output/*.zip
+              .output/SHA256SUMS.txt
+              --title "OpenTranslate ${TAG}"
+              --notes-file .output/RELEASE_NOTES.md
+              --generate-notes
+            )
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              ARGS+=(--prerelease)
+            fi
+            gh release create "${ARGS[@]}"
+          fi

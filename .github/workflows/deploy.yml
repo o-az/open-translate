@@ -1,0 +1,55 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NODE_ENV: 'production'
+  MISE_HTTP_TIMEOUT: 120
+  MISE_EXPERIMENTAL: true
+  WRANGLER_SEND_METRICS: false
+  NODE_OPTIONS: '--disable-warning=ExperimentalWarning --disable-warning=DeprecationWarning'
+
+permissions: {}
+
+jobs:
+  deploy:
+    name: 'Deploy'
+    timeout-minutes: 10
+    runs-on: ['ubuntu-latest']
+    permissions:
+      contents: read
+    steps:
+      - name: '🔑 Checkout'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 'Run Checks'
+        uses: ./.github/actions/checks
+
+      - name: 'Set COMMIT_SHA'
+        run: echo "COMMIT_SHA=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+
+      - name: 'Zip Chromium & Firefox extensions'
+        run: |
+          bun run zip
+          bun run zip:firefox
+
+      - name: 'Upload extension artifacts'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: extension-${{ env.COMMIT_SHA }}
+          path: .output/*.zip
+          if-no-files-found: error

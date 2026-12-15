@@ -1,0 +1,12 @@
+{
+  "recommendations": [
+    "oxc.oxc-vscode",
+    "tobermory.es6-string-html",
+    "github.vscode-github-actions"
+  ],
+  "unwantedRecommendations": [
+    "biomejs.biome",
+    "esbenp.prettier-vscode",
+    "dbaeumer.vscode-eslint"
+  ]
+}
