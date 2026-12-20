@@ -1,7 +1,15 @@
 import { getDefaultSettings, settingsSchema } from '#lib/types.ts'
-import type { Settings } from '#lib/types.ts'
+import type { RemoteModelOption, Settings } from '#lib/types.ts'
 
 const STORAGE_KEY = 'open_translate_settings_v1'
+const REMOTE_MODELS_CACHE_KEY = 'open_translate_remote_models_v1'
+
+interface RemoteModelsCacheEntry {
+  models: RemoteModelOption[]
+  fetchedAt: number
+}
+
+type RemoteModelsCacheMap = Record<string, RemoteModelsCacheEntry>
 
 export async function getSettings(): Promise<Settings> {
   const defaults = getDefaultSettings()
@@ -51,4 +59,33 @@ export function watchSettings(listener: (settings: Settings) => void): () => voi
   return () => {
     browser.storage.onChanged.removeListener(onChanged)
   }
+}
+
+export async function getCachedRemoteModels(
+  cacheKey: string
+): Promise<RemoteModelsCacheEntry | null> {
+  const raw = await browser.storage.local.get(REMOTE_MODELS_CACHE_KEY)
+  const map = raw[REMOTE_MODELS_CACHE_KEY] as RemoteModelsCacheMap | undefined
+  const entry = map?.[cacheKey]
+  if (!entry || !Array.isArray(entry.models) || entry.models.length === 0) {
+    return null
+  }
+  return entry
+}
+
+export async function saveCachedRemoteModels(
+  cacheKey: string,
+  models: RemoteModelOption[]
+): Promise<void> {
+  const raw = await browser.storage.local.get(REMOTE_MODELS_CACHE_KEY)
+  const existing = (raw[REMOTE_MODELS_CACHE_KEY] as RemoteModelsCacheMap | undefined) ?? {}
+  await browser.storage.local.set({
+    [REMOTE_MODELS_CACHE_KEY]: {
+      ...existing,
+      [cacheKey]: {
+        models,
+        fetchedAt: Date.now()
+      }
+    }
+  })
 }

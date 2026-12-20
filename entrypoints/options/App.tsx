@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { checkChromeBuiltinAvailability } from '#lib/engines/chrome-builtin.ts'
 import {
@@ -7,6 +7,7 @@ import {
   DownloadIcon,
   EyeIcon,
   EyeOffIcon,
+  RefreshIcon,
   TrashIcon
 } from '#lib/icons.tsx'
 import { getLanguageName, LANGUAGES } from '#lib/languages.ts'
@@ -16,6 +17,7 @@ import type {
   BackendType,
   LocalEngine,
   ModelProgressEvent,
+  RemoteModelOption,
   RemoteProvider,
   RuntimeRequest,
   Settings,
@@ -23,6 +25,21 @@ import type {
 } from '#lib/types.ts'
 
 const BACKEND_ORDER: readonly BackendType[] = ['remote', 'local', 'chrome-builtin']
+
+function formatModelOptionLabel(model: RemoteModelOption): string {
+  const parts: string[] = []
+  if (model.name && model.name !== model.id) {
+    parts.push(model.name)
+  }
+  if (model.promptPerMillion !== undefined && model.completionPerMillion !== undefined) {
+    if (model.promptPerMillion === 0 && model.completionPerMillion === 0) {
+      parts.push('free')
+    } else {
+      parts.push(`$${model.promptPerMillion}/$${model.completionPerMillion} per 1M`)
+    }
+  }
+  return parts.join(' · ')
+}
 
 interface DownloadProgressState {
   modelId: string
@@ -42,6 +59,43 @@ export default function App() {
   const [downloadState, setDownloadState] = useState<DownloadProgressState | null>(null)
   const [builtinStatus, setBuiltinStatus] = useState<string>('checking')
   const [cacheCount, setCacheCount] = useState<number>(0)
+  const [remoteModelsState, setRemoteModelsState] = useState<{
+    status: 'idle' | 'loading' | 'loaded' | 'error'
+    models: RemoteModelOption[]
+    error?: string
+  }>({ status: 'idle', models: [] })
+  const modelFetchSeqRef = useRef(0)
+
+  const fetchRemoteModels = useCallback(async (force = false) => {
+    const seq = ++modelFetchSeqRef.current
+    setRemoteModelsState(prev => ({ ...prev, status: 'loading', error: undefined }))
+    try {
+      const res = (await browser.runtime.sendMessage({
+        type: 'LIST_REMOTE_MODELS',
+        force
+      } satisfies RuntimeRequest)) as StandardResponse<{
+        models: RemoteModelOption[]
+        cached?: boolean
+      }>
+      if (seq !== modelFetchSeqRef.current) return
+      if (res?.ok) {
+        setRemoteModelsState({ status: 'loaded', models: res.models })
+      } else {
+        setRemoteModelsState({
+          status: 'error',
+          models: [],
+          error: force ? res?.error || 'Failed to fetch models.' : undefined
+        })
+      }
+    } catch (err) {
+      if (seq !== modelFetchSeqRef.current) return
+      setRemoteModelsState({
+        status: 'error',
+        models: [],
+        error: force ? (err instanceof Error ? err.message : String(err)) : undefined
+      })
+    }
+  }, [])
 
   const refreshCacheStats = useCallback(async () => {
     try {
@@ -83,6 +137,27 @@ export default function App() {
       browser.runtime.onMessage.removeListener(onMessage)
     }
   }, [refreshCacheStats])
+
+  const remoteProvider = settings?.remote.provider
+  const remoteHasKey = Boolean(settings?.remote.apiKey.trim())
+  const remoteCustomBaseUrl = settings?.remote.customBaseUrl.trim() ?? ''
+  const isRemoteBackend = settings?.backend === 'remote'
+
+  useEffect(() => {
+    if (!isRemoteBackend || !remoteProvider) return
+    const canFetch =
+      remoteProvider === 'openrouter' ||
+      (remoteProvider === 'openai' && remoteHasKey) ||
+      (remoteProvider === 'custom' && Boolean(remoteCustomBaseUrl))
+
+    if (!canFetch) {
+      modelFetchSeqRef.current++
+      setRemoteModelsState({ status: 'idle', models: [] })
+      return
+    }
+
+    void fetchRemoteModels(false)
+  }, [isRemoteBackend, remoteProvider, remoteHasKey, remoteCustomBaseUrl, fetchRemoteModels])
 
   const persist = async (next: Settings) => {
     const saved = await saveSettings(next)
@@ -382,16 +457,28 @@ export default function App() {
                   <div
                     className='prefs-inline-row'
                     style={{ justifyContent: 'space-between' }}>
-                    <label
-                      htmlFor='remote-model'
-                      className='prefs-label'>
-                      Model
-                    </label>
-                    <div className='prefs-control'>
+                    <div className='inline-flex'>
+                      <label
+                        htmlFor='remote-model'
+                        className='prefs-label'>
+                        Model
+                      </label>
+                      {remoteModelsState.status === 'loading' && (
+                        <span className='status-text'>Loading…</span>
+                      )}
+                      {remoteModelsState.status === 'loaded' &&
+                        remoteModelsState.models.length > 0 && (
+                          <span className='status-text mono tabular'>
+                            {remoteModelsState.models.length}
+                          </span>
+                        )}
+                    </div>
+                    <div className='prefs-control prefs-inline-row'>
                       <input
                         id='remote-model'
                         className='input mono'
                         type='text'
+                        list='remote-models-list'
                         placeholder={preset.defaultModel}
                         value={settings.remote.model}
                         onChange={e =>
@@ -401,10 +488,41 @@ export default function App() {
                           })
                         }
                       />
+                      <datalist id='remote-models-list'>
+                        {remoteModelsState.models.map(model => {
+                          const label = formatModelOptionLabel(model)
+                          return (
+                            <option
+                              key={model.id}
+                              value={model.id}>
+                              {label || model.id}
+                            </option>
+                          )
+                        })}
+                      </datalist>
+                      <button
+                        type='button'
+                        className='btn btn-secondary btn-icon'
+                        title={`Refresh models from ${preset.label}`}
+                        aria-label={`Refresh models from ${preset.label}`}
+                        disabled={
+                          remoteModelsState.status === 'loading' ||
+                          (settings.remote.provider === 'openai' && !remoteHasKey) ||
+                          (settings.remote.provider === 'custom' && !remoteCustomBaseUrl)
+                        }
+                        onClick={() => void fetchRemoteModels(true)}>
+                        <RefreshIcon
+                          size={13}
+                          className={remoteModelsState.status === 'loading' ? 'spin' : undefined}
+                        />
+                      </button>
                     </div>
                   </div>
                   <div className='chip-row'>
-                    {preset.suggestedModels.map(modelName => (
+                    {(settings.remote.provider === 'custom' && remoteModelsState.models.length > 0
+                      ? remoteModelsState.models.slice(0, 6).map(m => m.id)
+                      : preset.suggestedModels
+                    ).map(modelName => (
                       <button
                         key={modelName}
                         type='button'
@@ -419,6 +537,9 @@ export default function App() {
                       </button>
                     ))}
                   </div>
+                  {remoteModelsState.error && (
+                    <div className='note note-err'>{remoteModelsState.error}</div>
+                  )}
                 </div>
 
                 <div className='prefs-row'>

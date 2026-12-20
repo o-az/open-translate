@@ -5,9 +5,19 @@ import {
   makeCacheKey,
   putCachedTranslations
 } from '#lib/cache.ts'
-import { testRemoteConnection, translateWithRemoteLLM } from '#lib/engines/remote.ts'
+import {
+  getRemoteModelsCacheKey,
+  listRemoteModels,
+  testRemoteConnection,
+  translateWithRemoteLLM
+} from '#lib/engines/remote.ts'
 import { normalizeLangCode } from '#lib/languages.ts'
-import { getSettings, updateSettings } from '#lib/storage.ts'
+import {
+  getCachedRemoteModels,
+  getSettings,
+  saveCachedRemoteModels,
+  updateSettings
+} from '#lib/storage.ts'
 import type {
   ContentScriptCommand,
   LocalEngine,
@@ -414,6 +424,33 @@ export default defineBackground({
             const settings = await getSettings()
             const sample = await testRemoteConnection(settings)
             sendResponse({ ok: true, sample })
+          } catch (err) {
+            sendResponse({
+              ok: false,
+              error: err instanceof Error ? err.message : String(err)
+            })
+          }
+        })()
+        return true
+      }
+
+      if (req.type === 'LIST_REMOTE_MODELS') {
+        void (async () => {
+          try {
+            const settings = await getSettings()
+            const cacheKey = getRemoteModelsCacheKey(settings)
+            if (!req.force) {
+              const cached = await getCachedRemoteModels(cacheKey)
+              if (cached) {
+                sendResponse({ ok: true, models: cached.models, cached: true })
+                return
+              }
+            }
+            const models = await listRemoteModels(settings)
+            if (models.length > 0) {
+              await saveCachedRemoteModels(cacheKey, models)
+            }
+            sendResponse({ ok: true, models, cached: false })
           } catch (err) {
             sendResponse({
               ok: false,

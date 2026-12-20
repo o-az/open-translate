@@ -42,13 +42,20 @@ export interface RemoteProviderPreset {
   placeholderKey: string
 }
 
+export interface RemoteModelOption {
+  id: string
+  name?: string
+  promptPerMillion?: number
+  completionPerMillion?: number
+}
+
 export const REMOTE_PROVIDER_PRESETS: Record<RemoteProvider, RemoteProviderPreset> = {
   openai: {
     id: 'openai',
     label: 'OpenAI',
     baseUrl: 'https://api.openai.com/v1',
-    defaultModel: 'gpt-4o-mini',
-    suggestedModels: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4.1-nano'],
+    defaultModel: 'gpt-6-luna',
+    suggestedModels: ['gpt-6-luna', 'gpt-5.4-nano', 'gpt-5.4-mini'],
     requiresKey: true,
     placeholderKey: 'sk-...'
   },
@@ -56,12 +63,13 @@ export const REMOTE_PROVIDER_PRESETS: Record<RemoteProvider, RemoteProviderPrese
     id: 'openrouter',
     label: 'OpenRouter',
     baseUrl: 'https://openrouter.ai/api/v1',
-    defaultModel: 'google/gemini-2.5-flash-lite',
+    defaultModel: 'google/gemini-3.5-flash-lite',
     suggestedModels: [
-      'google/gemini-2.5-flash-lite',
-      'openai/gpt-4o-mini',
-      'anthropic/claude-3.5-haiku',
-      'qwen/qwen-2.5-7b-instruct'
+      'google/gemini-3.5-flash-lite',
+      'openai/gpt-6-luna',
+      'anthropic/claude-haiku-5.5',
+      'qwen/qwen3.8-flash',
+      'deepseek/deepseek-v4.1-flash'
     ],
     requiresKey: true,
     placeholderKey: 'sk-or-v1-...'
@@ -70,8 +78,8 @@ export const REMOTE_PROVIDER_PRESETS: Record<RemoteProvider, RemoteProviderPrese
     id: 'custom',
     label: 'Custom (OpenAI-compatible)',
     baseUrl: 'http://localhost:11434/v1',
-    defaultModel: 'qwen2.5:3b',
-    suggestedModels: ['qwen2.5:3b', 'llama3.2:3b', 'gemma3:4b'],
+    defaultModel: 'qwen3:4b',
+    suggestedModels: ['qwen3:4b', 'gemma3:4b', 'llama3.2:3b'],
     requiresKey: false,
     placeholderKey: 'Optional API key'
   }
@@ -140,7 +148,7 @@ export function getDefaultSettings(): Settings {
       provider: 'openai',
       apiKey: '',
       customBaseUrl: 'http://localhost:11434/v1',
-      model: 'gpt-4o-mini'
+      model: 'gpt-6-luna'
     },
     local: {
       engine: 'transformers',
@@ -190,6 +198,7 @@ export type RuntimeRequest =
       targetLanguage: string
     }
   | { type: 'TEST_REMOTE_CONNECTION' }
+  | { type: 'LIST_REMOTE_MODELS'; force?: boolean }
   | { type: 'LOCAL_DOWNLOAD_MODEL'; engine: LocalEngine; modelId: string }
   | { type: 'LOCAL_DELETE_MODEL'; engine: LocalEngine; modelId: string }
   | { type: 'LOCAL_UNLOAD_MODEL' }
