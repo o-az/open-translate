@@ -58,10 +58,19 @@ echo "Triggered pre-release workflow for $TAG"
 '''
 
 [tasks.release]
-description = "trigger a GitHub release (usage: mise run release [version])"
+description = "trigger a GitHub release and submit to browser stores (usage: mise run release [version])"
 run = '''
 TAG="${1:-$(bun --eval "const p = await Bun.file('package.json').json(); console.log(p.version)")}"
 [[ "$TAG" == v* ]] || TAG="v${TAG}"
 gh workflow run release.yml -f tag="$TAG" -f prerelease=false
 echo "Triggered release workflow for $TAG"
+'''
+
+[tasks."release:dry-run"]
+description = "dry-run store submission in CI without creating a GitHub release (usage: mise run release:dry-run [version])"
+run = '''
+TAG="${1:-$(bun --eval "const p = await Bun.file('package.json').json(); console.log(p.version)")}"
+[[ "$TAG" == v* ]] || TAG="v${TAG}"
+gh workflow run release.yml -f tag="$TAG" -f prerelease=false -f dry_run=true
+echo "Triggered dry-run release workflow for $TAG"
 '''

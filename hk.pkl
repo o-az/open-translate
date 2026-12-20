@@ -1,6 +1,6 @@
-amends "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Config.pkl"
+amends "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Config.pkl"
 
-import "package://github.com/jdx/hk/releases/download/v2.17.0/hk@2.17.0#/Builtins.pkl"
+import "package://github.com/jdx/hk/releases/download/v2.18.0/hk@2.18.0#/Builtins.pkl"
 
 // https://hk.jdx.dev/configuration.html
 
@@ -19,7 +19,10 @@ local linters = new Mapping<String, Step> {
         ".github/workflows/*.yaml",
       )
   }
-  ["betterleaks"] = Builtins.betterleaks
+  // hk's builtin still uses v1 flags, which betterleaks 2 rejects.
+  ["betterleaks"] = (Builtins.betterleaks) {
+    check = "betterleaks fs --redact --no-banner {{ files }} --log-level='warn'"
+  }
   ["gitleaks"] = (Builtins.gitleaks) {
     check = "gitleaks git --staged --redact --config .github/.gitleaks.toml --verbose --no-banner"
   }
@@ -43,6 +46,7 @@ local formatters = new Mapping<String, Step> {
   ["shfmt"] = Builtins.shfmt
   ["oxfmt"] = (Builtins.oxfmt) {
     exclude = List("*.toml")
+    check_diff = null
     check = "bun x oxfmt --check {{ files }}"
     check_list_files = "bun x oxfmt --list-different {{ files }}"
     fix = "bun x oxfmt --write {{ files }}"
