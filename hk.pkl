@@ -12,12 +12,13 @@ local linters = new Mapping<String, Step> {
   ["ghalint-workflow"] = (Builtins.ghalint_workflow) {
     check = "ghalint run --config .github/.ghalint.yml"
   }
-  ["jactionlint"] = (Builtins.jactionlint) {
+  ["arbitre"] {
     glob =
       List(
         ".github/workflows/*.yml",
         ".github/workflows/*.yaml",
       )
+    check = "arbitre {{ files }}"
   }
   // hk's builtin still uses v1 flags, which betterleaks 2 rejects.
   ["betterleaks"] = (Builtins.betterleaks) {
