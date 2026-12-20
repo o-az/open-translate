@@ -24,7 +24,7 @@
     "zip:firefox": "wxt zip -b firefox",
     "compile": "tsc --noEmit",
     "postinstall": "wxt prepare",
-    "deploy": "cf deploy"
+    "deploy": "cf deploy www"
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
